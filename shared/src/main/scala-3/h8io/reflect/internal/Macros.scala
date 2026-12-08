@@ -87,11 +87,25 @@ object Macros {
       val bases = cls.typeRef.baseClasses.tail.filterNot(typeParams(_).exists(isHigherKinded)).map { base =>
         val baseType = self.baseType(base)
         within(s"the base type ${baseType.show} of ${cls.fullName}") {
-          Spec.Base(base.fullName, baseType.typeArgs.map(tpe(_, params)))
+          Spec.Base(name(base), baseType.typeArgs.map(tpe(_, params)))
         }
       }
-      Spec.Ctor(cls.fullName, variances, TypeRepr.of[Null] <:< self, bases)
+      Spec.Ctor(name(cls), variances, TypeRepr.of[Null] <:< self, bases)
     }
+
+    /** The name of `cls` as the Scala 2 macro gives it, so that a type reads the same on either version: its owners
+      * joined by dots, an object among them by its own name, with no `$`, and an object itself as `.type` after its
+      * name, its companion class sharing that name.
+      */
+    private def name(cls: Symbol): String =
+      if (cls.flags.is(Flags.Module)) qualified(cls) + ".type" else qualified(cls)
+
+    /** A member of a package by the compiler's full name, an object's `$` dropped; a member of a class or an object by
+      * its owner's name and its own.
+      */
+    private def qualified(sym: Symbol): String =
+      if (sym.owner.isPackageDef) sym.fullName.stripSuffix("$")
+      else qualified(sym.owner) + "." + (if (sym.flags.is(Flags.Module)) sym.name.stripSuffix("$") else sym.name)
 
     private def isHigherKinded(param: Symbol): Boolean =
       bounds(param) match {

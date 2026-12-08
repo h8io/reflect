@@ -32,4 +32,6 @@ class Nest[A] extends Co[List[A]]
 
 object Holder {
   final class Nested
+
+  object Inner
 }
