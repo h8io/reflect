@@ -5,7 +5,9 @@ Guidance for coding agents working in this repository.
 ## What this is
 
 `io.h8 %% reflect`: a small reflection library for Scala. It exists to serve the needs of
-[Xi](https://github.com/h8io/xi), so its API grows only as far as Xi needs it.
+[Xi](https://github.com/h8io/xi) and of [cfg](https://github.com/h8io/cfg)'s Psi, so its API grows with what they
+need, or plainly will: a cheap addition that removes a trap (`equals` on `Type` and `Kind`) goes in before it is
+asked for, a costly or speculative one waits.
 
 The design, the agreed API, the measurements behind it and the decisions are in
 `design/runtime-types.md`; read it before touching `shared/src/main`.
@@ -21,7 +23,7 @@ The public API is two things, both summoned by implicit macros:
   `Repr`, a class compared by its name, never by the identity of its `Ctor`.
 - `Kind1[F]`, `Kind2[F]`, `Kind3[F]`: a class used as a type constructor. `apply` builds
   `Type[F[A]]` from `Type[A]`; `unapply` takes a type apart through its base type with class `F`
-  (`Kind1[Option].unapply(Type[Some[Int]])` gives `Int`).
+  (`Kind1[Option].unapply(Type[Some[Int]])` gives `Int`). Two `Kind`s are equal when their class is.
 
 Layout:
 
@@ -43,7 +45,7 @@ Supported: static classes, traits, objects and Java classes applied to supported
 `AnyVal`, `AnyRef`, `Null`, `Nothing`, primitives, `Matchable` on Scala 3. Compile errors:
 refinements, intersections, unions, literal types, local and path-dependent classes, abstract and
 opaque types, higher-kinded arguments, wildcards. Generic code builds types with `Kind*.apply`, not
-`Type[F[A]]`. Extend the subset only when Xi needs it.
+`Type[F[A]]`. Extend the subset only when a consumer needs it.
 
 ## Build
 

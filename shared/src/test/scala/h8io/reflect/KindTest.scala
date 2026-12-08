@@ -60,6 +60,17 @@ class KindTest extends AnyFlatSpec with Matchers {
     i.hashCode shouldBe Type[Any].hashCode
   }
 
+  "equals" should "compare the constructor, whatever call site built it" in {
+    def summon[F[_]: Kind1]: Kind1[F] = Kind1[F]
+    summon[Option] shouldEqual OptionK
+    summon[Option].hashCode shouldBe OptionK.hashCode
+    Kind1[List] should not equal OptionK
+    Kind3[Stage] shouldEqual Kind3[Stage]
+    Kind2[Tuple2] should not equal Kind2[Map]
+    Map[Kind, String](OptionK -> "option").get(summon[Option]) shouldBe Some("option")
+    (OptionK: Any) == "scala.Option" shouldBe false
+  }
+
   "toString" should "show the constructor" in {
     OptionK.toString shouldBe "scala.Option"
   }

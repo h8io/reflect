@@ -181,6 +181,7 @@ Two things, both summoned by implicit macros:
   references, and every call site builds its own `Type`, so `Type[Int] == Type[Int]` was `false`
   and a `Type` as a map key missed silently (cfg finds its default decoders and encoders by type,
   and had to scan with `=:=` instead).
+  `KindN` likewise: equal when the class is, cfg needing it too.
 - **`KindN`**, one per arity: a type constructor with N holes, each hole taking a `Type`. It
   both builds and takes apart:
 
