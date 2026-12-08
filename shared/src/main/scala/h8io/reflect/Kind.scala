@@ -3,7 +3,7 @@ package h8io.reflect
 import h8io.reflect.internal.{Ctor, Repr, Variance}
 
 /** A type constructor whose holes take `Type`s: builds types with `apply` and takes them apart with `unapply`. */
-sealed abstract class Kind private[reflect] (ctor: Ctor) {
+sealed abstract class Kind private[reflect] (private val ctor: Ctor) {
   protected final def build[T](args: Type[?]*): Type[T] = new Type(Repr.Applied(ctor, args.map(_.repr).toList))
 
   /** The arguments of the base type of `t` whose class is this constructor. For `Nothing`, and for `Null` when the
@@ -21,6 +21,17 @@ sealed abstract class Kind private[reflect] (ctor: Ctor) {
       case Variance.Contravariant => Repr.Applied(Ctor.Any, Nil)
       case Variance.Covariant | Variance.Invariant => Repr.Nothing
     }
+
+  /** The same class, whatever call site built either side. The name fixes the arity, so `Kind1` and `Kind2` are never
+    * equal.
+    */
+  override def equals(that: Any): Boolean =
+    that match {
+      case that: Kind => ctor.name == that.ctor.name
+      case _ => false
+    }
+
+  override def hashCode: Int = ctor.name.hashCode
 
   override def toString: String = ctor.name
 }
