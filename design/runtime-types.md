@@ -177,6 +177,10 @@ B's remaining work is mostly storing base types ourselves.
 Two things, both summoned by implicit macros:
 
 - **`Type[T]`** with exactly two operations, `<:<` and `=:=`. Nothing else goes on it.
+  Amended 2026-12-08: `equals` is `=:=`, with a `hashCode` to match. The inherited ones compared
+  references, and every call site builds its own `Type`, so `Type[Int] == Type[Int]` was `false`
+  and a `Type` as a map key missed silently (cfg finds its default decoders and encoders by type,
+  and had to scan with `=:=` instead).
 - **`KindN`**, one per arity: a type constructor with N holes, each hole taking a `Type`. It
   both builds and takes apart:
 

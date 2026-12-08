@@ -14,9 +14,11 @@ The design, the agreed API, the measurements behind it and the decisions are in
 
 The public API is two things, both summoned by implicit macros:
 
-- `Type[T]` (`Type[List[Int]]`) with `<:<` and `=:=` only. They answer exactly what the compiler
-  proves on the Scala version in use: `Type[A] <:< Type[B]` is `true` iff `implicitly[A <:< B]`
-  compiles. No deviations in either direction, at any depth.
+- `Type[T]` (`Type[List[Int]]`) with `<:<` and `=:=`, and `equals`/`hashCode` to match. They answer
+  exactly what the compiler proves on the Scala version in use: `Type[A] <:< Type[B]` is `true` iff
+  `implicitly[A <:< B]` compiles. No deviations in either direction, at any depth. `equals` is
+  `=:=`, so a `Type` is a map key whichever call site or `Kind` built it; both are structural over
+  `Repr`, a class compared by its name, never by the identity of its `Ctor`.
 - `Kind1[F]`, `Kind2[F]`, `Kind3[F]`: a class used as a type constructor. `apply` builds
   `Type[F[A]]` from `Type[A]`; `unapply` takes a type apart through its base type with class `F`
   (`Kind1[Option].unapply(Type[Some[Int]])` gives `Int`).

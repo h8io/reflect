@@ -51,6 +51,15 @@ class KindTest extends AnyFlatSpec with Matchers {
     Kind1[ValBox].unapply(Type[Nothing]).get =:= Type[Nothing] shouldBe true
   }
 
+  "Types built and taken apart" should "equal the summoned ones" in {
+    OptionK(Type[Int]) shouldEqual Type[Option[Int]]
+    OptionK(Type[Int]).hashCode shouldBe Type[Option[Int]].hashCode
+    OptionK.unapply(Type[Some[String]]) shouldBe Some(Type[String])
+    val Some((i, o, e)) = Kind3[Stage].unapply(Type[Nothing]): @unchecked
+    (i, o, e) shouldBe ((Type[Any], Type[Nothing], Type[Nothing]))
+    i.hashCode shouldBe Type[Any].hashCode
+  }
+
   "toString" should "show the constructor" in {
     OptionK.toString shouldBe "scala.Option"
   }

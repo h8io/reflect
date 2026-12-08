@@ -163,6 +163,75 @@ class TypeTest extends AnyFlatSpec with Matchers {
     assertCompiles("implicitly[(Int @TypeAnnotation) =:= Int]")
   }
 
+  "equals" should "agree with =:=, and hashCode with equals" in {
+    type IntList = List[Int]
+    val types = TypeUniversalTrait :: TypeUniversalParentTrait :: TypeValClass :: TypeRefTrait :: Primitives :::
+      List(
+        Type[Any],
+        Type[AnyVal],
+        Type[AnyRef],
+        Type[Object],
+        Type[String],
+        Type[Integer],
+        Type[Nothing],
+        Type[Null],
+        Type[Int @TypeAnnotation],
+        Type[List[Int]],
+        Type[IntList],
+        Type[List[Integer]],
+        Type[List[Nothing]],
+        Type[Seq[Int]],
+        Type[Option[Int]],
+        Type[Some[Int]],
+        Type[None.type],
+        Type[Co[Any]],
+        Type[Co[Nothing]],
+        Type[Contra[Any]],
+        Type[Contra[Nothing]],
+        Type[In[AnyRef]],
+        Type[In[Object]],
+        Type[In[String]],
+        Type[Map[String, Int]],
+        Type[Map[String, Long]],
+        Type[Map[Int, String]],
+        Type[Stage[Any, Int, Nothing]]
+      )
+    for {
+      a <- types
+      b <- types
+    } {
+      a == b shouldBe (a =:= b)
+      if (a == b) a.hashCode shouldBe b.hashCode
+    }
+    Type[AnyRef] shouldEqual Type[Object]
+    assertCompiles("implicitly[AnyRef =:= Object]")
+    Type[In[AnyRef]] shouldEqual Type[In[Object]]
+    assertCompiles("implicitly[In[AnyRef] =:= In[Object]]")
+    Type[IntList] shouldEqual Type[List[Int]]
+    assertCompiles("implicitly[IntList =:= List[Int]]")
+    Type[Int @TypeAnnotation] shouldEqual Type[Int]
+    assertCompiles("implicitly[(Int @TypeAnnotation) =:= Int]")
+    Type[List[Int]] should not equal Type[List[Integer]]
+    assertTypeError("implicitly[List[Int] =:= List[Integer]]")
+    Type[Co[Any]] should not equal Type[Co[Nothing]]
+    assertTypeError("implicitly[Co[Any] =:= Co[Nothing]]")
+  }
+
+  it should "hold across call sites, so that a Type is a key" in {
+    def summon[A: Type]: Type[A] = Type[A]
+    val keys = Map[Type[?], String](Type[List[Int]] -> "ints", Type[AnyRef] -> "refs", Type[Null] -> "null")
+    keys.get(summon[List[Int]]) shouldBe Some("ints")
+    keys.get(summon[Object]) shouldBe Some("refs")
+    keys.get(summon[Null]) shouldBe Some("null")
+    keys.get(summon[List[String]]) shouldBe None
+    Set[Type[?]](Type[AnyRef], Type[Object], Type[Nothing], Type[Nothing]).size shouldBe 2
+  }
+
+  it should "be false for anything but a Type" in {
+    (Type[Int]: Any) == "scala.Int" shouldBe false
+    (Type[Nothing]: Any) == null shouldBe false
+  }
+
   "toString" should "show the type" in {
     Type[Map[String, Int]].toString shouldBe "scala.collection.immutable.Map[java.lang.String, scala.Int]"
     Type[Nothing].toString shouldBe "Nothing"
