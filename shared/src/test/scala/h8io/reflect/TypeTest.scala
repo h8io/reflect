@@ -169,6 +169,14 @@ class TypeTest extends AnyFlatSpec with Matchers {
     Type[Null].toString shouldBe "Null"
   }
 
+  it should "name a class and an object the same on every Scala version, an object by its name and .type" in {
+    Type[Holder.Nested].toString shouldBe "h8io.reflect.test.Holder.Nested"
+    Type[Holder.type].toString shouldBe "h8io.reflect.test.Holder.type"
+    Type[Holder.Inner.type].toString shouldBe "h8io.reflect.test.Holder.Inner.type"
+    Type[None.type].toString shouldBe "scala.None.type"
+    Type[Option[Holder.Inner.type]].toString shouldBe "scala.Option[h8io.reflect.test.Holder.Inner.type]"
+  }
+
   "Types outside the subset" should "be compile errors" in {
     assertTypeError("Type[RefTrait { def x: Int }]")
     assertTypeError("Type[1]")

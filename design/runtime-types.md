@@ -370,7 +370,9 @@ What was found on the way:
   compile error, since it could be.
 - **Objects are supported** as the class of their single instance (`None.type <: Option[Int]`).
   On 2.13 an object's name gets a `.type` suffix, since it shares its full name with its companion
-  class; on 3 the module class name (`None$`) is distinct already.
+  class; on 3 the module class name (`None$`) is distinct already, but is written as 2.13 writes it
+  (`scala.None.type`, and `Holder.Nested` rather than `Holder$.Nested` for a class in an object), so
+  that a type reads the same on both, as a message built from it does (cfg-psi's, which found it).
 - **Generated code size.** For `Type[List[Int]]` the table has two classes (`List` with about 20 base
   types, `Int` with its 2 or 3) and costs about 3 KB of bytecode over an empty object on 2.13 and
   about 4 KB on 3.9; `Type[Int]` about 1.3 KB and 1.8 KB, `Kind1[Option]` about 1.9 KB and 2.5 KB.
