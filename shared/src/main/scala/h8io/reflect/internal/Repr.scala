@@ -34,7 +34,19 @@ private[reflect] object Repr {
     override def toString: String = "Null"
   }
 
+  /** Equal, and hashed, by the name of the class rather than the identity of `ctor`: each call site builds its own
+    * constructors. Equality is then structural, which is `=:=`: two classes conform both ways only if they are one, and
+    * arguments that conform both ways do so whatever the variance.
+    */
   final case class Applied(ctor: Ctor, args: List[Repr]) extends Repr {
+    override def equals(that: Any): Boolean =
+      that match {
+        case Applied(thatCtor, thatArgs) => ctor.name == thatCtor.name && args == thatArgs
+        case _ => false
+      }
+
+    override def hashCode: Int = 31 * ctor.name.hashCode + args.hashCode
+
     override def toString: String = if (args.isEmpty) ctor.name else args.mkString(s"${ctor.name}[", ", ", "]")
   }
 

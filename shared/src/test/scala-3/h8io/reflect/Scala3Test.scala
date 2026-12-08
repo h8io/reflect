@@ -16,6 +16,8 @@ class Scala3Test extends AnyFlatSpec with Matchers {
     assertTypeError("implicitly[UniversalTrait <:< Matchable]")
     Type[Matchable] <:< Type[Any] shouldBe true
     Type[Any] <:< Type[Matchable] shouldBe false
+    Type[Matchable] should not equal Type[Any]
+    assertTypeError("implicitly[Matchable =:= Any]")
   }
 
   "Unions and intersections" should "be compile errors, in base types too" in {
