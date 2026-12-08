@@ -83,7 +83,11 @@ crossScalaVersions += "3.9.0"
 
 libraryDependencies ++= TestBundle % Test
 
-val root = (project in file("."))
+// The library is plain Scala and runs on JavaScript as it does on the JVM: one source tree, under shared/, built for
+// both. Its code is measured on the JVM.
+val reflect = crossProject(JVMPlatform, JSPlatform)
+  .crossType(CrossType.Full)
+  .in(file("."))
   .enablePlugins(ScoverageSummaryPlugin)
   .settings(
     name := ProjectName,
@@ -96,3 +100,9 @@ val root = (project in file("."))
       }
     }
   )
+  .jsSettings(coverageEnabled := false)
+
+val root = (project in file("."))
+  .enablePlugins(ScoverageSummaryPlugin)
+  .settings(name := s"$ProjectName-all", publish / skip := true)
+  .aggregate(reflect.jvm, reflect.js)

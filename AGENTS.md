@@ -8,7 +8,7 @@ Guidance for coding agents working in this repository.
 [Xi](https://github.com/h8io/xi), so its API grows only as far as Xi needs it.
 
 The design, the agreed API, the measurements behind it and the decisions are in
-`design/runtime-types.md`; read it before touching `src/main`.
+`design/runtime-types.md`; read it before touching `shared/src/main`.
 
 ## The code
 
@@ -23,14 +23,14 @@ The public API is two things, both summoned by implicit macros:
 
 Layout:
 
-- `src/main/scala/h8io/reflect`: `Type`, `Kind*`. `internal/Repr.scala` is the runtime model: a
+- `shared/src/main/scala/h8io/reflect`: `Type`, `Kind*`. `internal/Repr.scala` is the runtime model: a
   `Repr` is `Nothing`, `Null` or a `Ctor` applied to arguments; a `Ctor` holds its fully qualified
   name (the identity), variances, whether `Null` conforms to it, and every base type keyed by class
   name, written over its own parameters (`Tpl`). `<:<` lifts the left side to the right side's class
   through the base types and compares the arguments by variance. `internal/Spec.scala` is what the
   macros emit (a table of classes referring to each other by index, so a class can occur in its own
   base types); it is public only because expanded code lives at the call site.
-- `src/main/scala-2` and `src/main/scala-3`: the macros, one implementation per version, since the
+- `shared/src/main/scala-2` and `shared/src/main/scala-3`: the macros, one implementation per version, since the
   two macro APIs share nothing. They walk the type, describe each class with the compiler's own
   answers (base types, variance, `Null <: C`) and emit `Spec` data. Everything outside the
   supported subset is a compile error with a reason, including a base type outside it (on Scala 3 a
@@ -48,6 +48,11 @@ opaque types, higher-kinded arguments, wildcards. Generic code builds types with
 - sbt **2** (`project/build.properties`), JDK 17 in CI.
 - Cross build: Scala **2.13** (default `scalaVersion`) and **3.9**. Use `+` to run
   a command on both; a change is not done until it compiles and passes on every row.
+- Platforms: the JVM and Scala.js (`sbt-scalajs-crossproject`, `CrossType.Full`), projects
+  `reflectJVM` and `reflectJS`, published as `reflect` and `reflect_sjs1`. The code is plain Scala
+  with no platform of its own, all of it in `shared/`; `jvm/` and `js/` would hold what one
+  platform needs, and hold nothing. The tests run on both (Node.js for JavaScript); coverage is
+  measured on the JVM only. `root` aggregates the two and is not published.
 - Every match on the Scala version in `build.sbt` ends in `unsupportedScala`, so adding a
   version fails the build until each branch has been extended. Do not add a catch-all.
 - Warnings are errors on every version (`-Xfatal-warnings` / `-Werror`, plus `-Xlint`,
@@ -66,7 +71,8 @@ opaque types, higher-kinded arguments, wildcards. Generic code builds types with
 ```
 ./test.sh        # what CI runs: format check, clean build, coverage on all Scala versions, docs, packaging
 sbt +testFull    # tests on all Scala versions
-sbt testFull     # tests on 2.13 only, fastest loop
+sbt testFull     # tests on 2.13 only, JVM and JS
+sbt reflectJVM/testFull  # 2.13 on the JVM only, fastest loop
 sbt "++3.9.0 testFull"
 sbt +scalafmtAll scalafmtSbt
 ```
@@ -104,14 +110,14 @@ before the other rows' reports are written.
 
 - `scalafmt` (`.scalafmt.conf`, 120 columns) is checked in CI on both versions; run
   `sbt +scalafmtAll scalafmtSbt` before committing. A plain `scalafmtAll` skips the sources of the
-  other version's directory; `src/main/scala-3` and `src/test/scala-3` are formatted as Scala 3.
+  other version's directory; `shared/src/main/scala-3` and `shared/src/test/scala-3` are formatted as Scala 3.
 - Shared source must compile on Scala 2.13 and 3 alike. Scala 2 runs with `-Xsource:3`, so use
   the shared subset: `?` for wildcard types, `import a.{b as c}` / `import java.util as ju`,
   `implicit` (not `given`/`using`), no Scala-3-only syntax such as braceless blocks or enums.
 
 ## Tests
 
-ScalaTest `AnyFlatSpec with Matchers` under `src/test/scala/h8io/reflect`, with `src/test/scala-3`
+ScalaTest `AnyFlatSpec with Matchers` under `shared/src/test/scala/h8io/reflect`, with `shared/src/test/scala-3`
 for what exists only on Scala 3 (`Matchable`, unions). **The compiler is the expected answer:** next
 to every runtime check sits the compiler's own, `assertCompiles("implicitly[A <:< B]")` or
 `assertTypeError(...)`, never a hand-written table. Fixtures are in the `h8io.reflect.test`
